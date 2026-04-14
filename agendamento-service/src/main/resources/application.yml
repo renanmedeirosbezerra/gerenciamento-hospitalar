@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: agendamento-service
+  datasource:
+    url: jdbc:mysql://mysql:3306/agendamento_service_db?createDatabaseIfNotExist=true
+    username: root
+    password: root123
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: guest
+    password: guest
+
+#RabbitMQ exchange, queues e keys
+rabbitmq:
+  exchange:
+    domain: exchange.domain.events
+  routing:
+    consulta:
+      create: create.agendamento.consulta
+      delete: delete.agendamento.consulta
+    procedimento:
+      create: create.agendamento.procedimento
+      delete: delete.agendamento.procedimento
+
+client:
+  url:
+    clinica: http://clinica-service:8082
+    procedimento: http://procedimento-service:8083
+
+server:
+  port: 8081

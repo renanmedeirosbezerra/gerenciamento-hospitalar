@@ -1,0 +1,87 @@
+spring:
+  application:
+    name: api-gateway
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/Gerenciamento_Hospitalar
+          jwk-set-uri: http://keycloak:8080/realms/Gerenciamento_Hospitalar/protocol/openid-connect/certs
+
+  cloud:
+    gateway:
+      routes:
+        # Agendamento Service
+        - id: agendamento
+          uri: http://agendamento-service:8081
+          predicates:
+            - Path=/api/agendamento/**
+          filters:
+            - UserInfoGatewayFilter
+
+        - id: paciente
+          uri: http://agendamento-service:8081
+          predicates:
+            - Path=/api/paciente/**
+          filters:
+            - UserInfoGatewayFilter
+
+        # Clínica Service
+        - id: clinica-consulta
+          uri: http://clinica-service:8082
+          predicates:
+            - Path=/api/clinica/consulta/**
+          filters:
+            - UserInfoGatewayFilter
+
+        - id: medico
+          uri: http://clinica-service:8082
+          predicates:
+            - Path=/api/clinica/medicos/**
+          filters:
+            - UserInfoGatewayFilter
+
+        # Procedimento Service
+        - id: procedimento
+          uri: http://procedimento-service:8083
+          predicates:
+            - Path=/api/procedimentos/**
+          filters:
+            - UserInfoGatewayFilter
+
+        # Sintoma-Doença Service
+        - id: doenca
+          uri: http://sintoma-doenca-service:8084
+          predicates:
+            - Path=/api/doencas/**
+          filters:
+            - UserInfoGatewayFilter
+
+        - id: sintoma
+          uri: http://sintoma-doenca-service:8084
+          predicates:
+            - Path=/api/sintomas/**
+          filters:
+            - UserInfoGatewayFilter
+
+      # CORS simples
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+
+server:
+  port: 8080
+
+keycloak:
+  server-url: http://keycloak:8080
+  realm: Gerenciamento_Hospitalar
+  admin:
+    username: admin
+    password: admin123
+    client-id: admin-cli
+  client:
+    secret: keycloak_secret

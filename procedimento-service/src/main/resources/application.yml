@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: procedure-service
+  datasource:
+    url: jdbc:mysql://mysql:3306/procedimento_service_db?createDatabaseIfNotExist=true
+    username: root
+    password: root123
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: ALWAYS
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        default-requeue-rejected: false
+  mail:
+    host: smtp.sendgrid.net
+    port: 587
+    username: apikey
+    password: secret_key_here
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+email:
+  api:
+    address: email_sender_here
+
+rabbitmq:
+  exchange:
+    domain: exchange.domain.events
+    symptom_disease: exchange.sintomas.doencas.events
+    dlx: exchange.dlx.events
+  routing:
+    procedure:
+      create: create.agendamento.procedimento
+      delete: delete.agendamento.procedimento
+      canceled: cancelado.agendamento.procedimento
+      dlq: dlq.agendamento.procedimento
+    symptom_disease:
+      create: create.procedimento
+      update: update.procedimento
+      delete: delete.procedimento
+  queue:
+    procedure: procedimento.queue
+    dlq: dlq.procedimento.queue
+
+keycloak:
+  auth-server-url: http://keycloak:8080
+  realm: Gerenciamento_Hospitalar
+  client-id: Gerenciamento_Hospitalar_API
+  client:
+    secret: keycloak_secret
+
+server:
+  port: 8083

@@ -1,0 +1,154 @@
+services:
+  #=== RABBITMQ ===
+  rabbitmq:
+    image: rabbitmq:4.2.0-management
+    container_name: rabbitmq-hospitalar
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - private_network
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # === MYSQL ===
+  mysql:
+    image: mysql:8.0.44-debian
+    container_name: mysql-db
+    ports:
+      - "3310:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+    command: [
+      "--character-set-server=utf8mb4",
+      "--collation-server=utf8mb4_unicode_ci",
+      "--skip-character-set-client-handshake"
+    ]
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - private_network
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot123" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+# === KeyCloak ===
+  keycloak:
+    image: quay.io/keycloak/keycloak:25.0.4
+    container_name: keycloak
+    environment:
+      KC_DB: mysql
+      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak?createDatabaseIfNotExist=true
+      KC_DB_USERNAME: root
+      KC_DB_PASSWORD: root123
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin123
+    ports:
+      - "8000:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - private_network
+    command: start-dev --import-realm
+
+  # === AGENDAMENTO SERVICE ===
+  agendamento-service:
+    build: ./agendamento-service
+    container_name: agendamento-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - private_network
+    restart: unless-stopped
+
+  # === CLINICA SERVICE ===
+  clinica-service:
+    build: ./clinica-service
+    container_name: clinica-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - private_network
+    restart: unless-stopped
+
+  # === PROCEDIMENTO SERVICE ===
+  procedimento-service:
+    build: ./procedimento-service
+    container_name: procedimento-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - private_network
+    restart: unless-stopped
+
+  # === SINTOMA-DOENCA SERVICE ===
+  sintoma-doenca-service:
+    build: ./sintoma-doenca-service
+    container_name: sintoma-doenca-service
+    ports:
+      - "8084:8084"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - private_network
+    restart: unless-stopped
+
+  # === API GATEWAY ===
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      keycloak:
+        condition: service_started
+      agendamento-service:
+        condition: service_started
+      clinica-service:
+        condition: service_started
+      procedimento-service:
+        condition: service_started
+      sintoma-doenca-service:
+        condition: service_started
+    networks:
+      - private_network
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  rabbitmq_data:
+
+networks:
+  private_network:
+    driver: bridge

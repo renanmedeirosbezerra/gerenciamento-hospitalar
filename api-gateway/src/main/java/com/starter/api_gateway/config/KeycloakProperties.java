@@ -1,0 +1,22 @@
+package com.starter.api_gateway.config;
+
+import lombok.Data;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Configuration;
+
+@Data
+@Configuration
+@ConfigurationProperties(prefix = "keycloak")
+public class KeycloakProperties {
+
+    private String serverUrl;
+    private String realm;
+    private Admin admin;
+
+    @Data
+    public static class Admin {
+        private String username;
+        private String password;
+        private String clientId;
+    }
+}

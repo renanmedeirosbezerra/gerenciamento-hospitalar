@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: sintoma-doenca-service
+  datasource:
+    url: jdbc:mysql://mysql:3306/sintoma_doenca_db?createDatabaseIfNotExist=true
+    username: root
+    password: root123
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: ALWAYS
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-retries: 3
+          initial-interval: 5s
+          multiplier: 2
+
+rabbitmq:
+  exchange:
+    sympton_disease: exchange.sintomas.doencas.events
+  routing:
+    clinic_procedure:
+      create: create.procedimento
+      update: update.procedimento
+      delete: delete.procedimento
+  queue:
+    symptom_disease: sintomas.doencas.queue
+
+server:
+  port: 8084
